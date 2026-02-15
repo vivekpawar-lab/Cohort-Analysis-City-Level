@@ -1,0 +1,45 @@
+WITH cohort as (SELECT customer_id,
+MIN(dt) as first_order_date,
+DATE_FROM_PARTS(YEAR(MIN(dt)),MONTH(MIN(dt)),1) as cohort_date
+FROM facts.public.dp_order_fact as f
+WHERE city_id = 5 
+GROUP BY 1),
+
+
+cte as (SELECT 
+f.customer_id,
+c.cohort_date,
+YEAR(f.dt) as order_year,
+MONTH(f.dt) as order_month,
+YEAR(c.cohort_date) as cohort_year,
+MONTH(c.cohort_date) as cohort_month,
+FROM facts.public.dp_order_fact as f
+LEFT JOIN cohort c ON f.customer_id = c.customer_id
+WHERE f.city_id = 5 
+),
+
+cte2 as (SELECT *, order_year - cohort_year as year_diff,
+ order_month - cohort_month as month_diff
+FROM CTE 
+),
+
+cte3 as (SELECT *,year_diff*12 + month_diff + 1 as cohort_index
+FROM cte2),
+
+cte4 as (
+SELECT DISTINCT customer_id,cohort_date,cohort_index
+FROM cte3
+)
+
+ SELECT *
+-- INTO cohort_pivot -- Note: Ensure your DB supports SELECT INTO; otherwise use CREATE TABLE AS
+FROM (
+    SELECT cohort_date, cohort_index, customer_id
+    FROM cte4
+) tbl
+PIVOT (
+    COUNT(customer_id)
+    FOR cohort_index IN (1,	2,	3,	4,	5,	6,	7,	8,	9,	10,	11,	12,	13,	14,	15,	16,	17,	18,	19,	20,	21,	22,	23,	24,	25,	26,	27,	28,	29,	30,	31,	32,	33,	34,	35,	36,	37,	38,	39,	40,	41,	42,	43,	44,	45,	46,	47,	48,	49,	50,	51,	52,	53,	54,	55,	56,	57,	58,	59,	60,	61,	62,	63,	64,	65,	66,	67,	68,	69,	70,	71,	72,	73,	74,	75,	76,	77,	78,	79,	80,	81,	82,	83,	84,	85,	86,	87,	88,	89,	90,	91,	92,	93,	94,	95,	96,	97,	98,	99,	100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,	122,123,124,125,126,127,128,129,130,131,132,133
+)
+) AS pivot_table
+ORDER BY cohort_date;
